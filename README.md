@@ -5,8 +5,8 @@
 Đồ án xây dựng phần mềm quản lý thông tin cư dân, căn hộ, hóa đơn điện/nước, phí dịch vụ và tiếp nhận phản ánh.
 
 ## 2. Công nghệ sử dụng
-- Backend: Spring Boot
-- Frontend: ReactJs
+- Backend: NestJS
+- Frontend: React + TypeScript
 - Database: MySQL 
 
 ## 3. Các chức năng chính
