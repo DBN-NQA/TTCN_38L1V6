@@ -2,6 +2,8 @@ import {
   Injectable,
   UnauthorizedException,
   ForbiddenException,
+  NotFoundException,
+  BadRequestException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { JwtService } from "@nestjs/jwt";
@@ -32,7 +34,6 @@ export class AuthService {
       );
     }
 
-    // Hỗ trợ cả mật khẩu đã hash bcrypt lẫn mật khẩu plain text tạm thời nếu seed mẫu chưa hash
     const isBcrypt =
       user.matKhau.startsWith("$2a$") || user.matKhau.startsWith("$2b$");
     const isValid = isBcrypt
@@ -60,5 +61,44 @@ export class AuthService {
         maCuDan: user.maCuDan,
       },
     };
+  }
+
+  async changePassword(
+    maTaiKhoan: number,
+    matKhauCu: string,
+    matKhauMoi: string,
+  ) {
+    const user = await this.taiKhoanRepo.findOne({
+      where: { maTaiKhoan },
+    });
+
+    if (!user) {
+      throw new NotFoundException("Không tìm thấy tài khoản");
+    }
+
+    if (user.trangThai !== 1) {
+      throw new ForbiddenException(
+        "Tài khoản đang bị khóa hoặc chưa kích hoạt",
+      );
+    }
+
+    const isBcrypt =
+      user.matKhau.startsWith("$2a$") || user.matKhau.startsWith("$2b$");
+    const isOldValid = isBcrypt
+      ? await bcrypt.compare(matKhauCu, user.matKhau)
+      : matKhauCu === user.matKhau;
+
+    if (!isOldValid) {
+      throw new UnauthorizedException("Mật khẩu hiện tại không đúng");
+    }
+
+    if (!matKhauMoi || matKhauMoi.length < 6) {
+      throw new BadRequestException("Mật khẩu mới phải có ít nhất 6 ký tự");
+    }
+
+    user.matKhau = matKhauMoi;
+    await this.taiKhoanRepo.save(user);
+
+    return { message: "Đổi mật khẩu thành công" };
   }
 }

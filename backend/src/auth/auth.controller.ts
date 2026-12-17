@@ -11,6 +11,7 @@ import { AuthService } from "./auth.service";
 import { JwtAuthGuard } from "./jwt-auth.guard";
 import { RolesGuard } from "./roles.guard";
 import { Roles } from "./roles.decorator";
+import { ChangePasswordDto } from "./dto/change-password.dto";
 
 class LoginDto {
   @IsString()
@@ -24,7 +25,9 @@ class LoginDto {
 
 interface AuthRequest {
   user: {
-    maTaiKhoan: number;
+    maTaiKhoan?: number;
+    sub?: number;
+    id?: number;
     tenDangNhap: string;
     vaiTro: string;
     maCuDan: number | null;
@@ -54,5 +57,18 @@ export class AuthController {
       message: "Xin chào Ban Quản Lý",
       user: req.user,
     };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post("change-password")
+  changePassword(@Request() req: AuthRequest, @Body() dto: ChangePasswordDto) {
+    const maTaiKhoan = Number(
+      req.user?.maTaiKhoan ?? req.user?.sub ?? req.user?.id,
+    );
+    return this.authService.changePassword(
+      maTaiKhoan,
+      dto.matKhauCu,
+      dto.matKhauMoi,
+    );
   }
 }

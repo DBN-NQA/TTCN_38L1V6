@@ -2,19 +2,19 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
-} from "@nestjs/common";
-import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
-import { CanHo } from "../residents/entities/can-ho.entity";
-import { HoGiaDinh } from "../residents/entities/ho-gia-dinh.entity";
-import { CuDan } from "../residents/entities/cu-dan.entity";
-import { PhuongTien } from "../residents/entities/phuong-tien.entity";
-import { ChiSoDien } from "./entities/chi-so-dien.entity";
-import { ChiSoNuoc } from "./entities/chi-so-nuoc.entity";
-import { LoaiPhi } from "./entities/loai-phi.entity";
-import { HoaDon } from "./entities/hoa-don.entity";
-import { ChiTietHoaDon } from "./entities/chi-tiet-hoa-don.entity";
-import { PhieuThu } from "./entities/phieu-thu.entity";
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { CanHo } from '../residents/entities/can-ho.entity';
+import { HoGiaDinh } from '../residents/entities/ho-gia-dinh.entity';
+import { CuDan } from '../residents/entities/cu-dan.entity';
+import { PhuongTien } from '../residents/entities/phuong-tien.entity';
+import { ChiSoDien } from './entities/chi-so-dien.entity';
+import { ChiSoNuoc } from './entities/chi-so-nuoc.entity';
+import { LoaiPhi } from './entities/loai-phi.entity';
+import { HoaDon } from './entities/hoa-don.entity';
+import { ChiTietHoaDon } from './entities/chi-tiet-hoa-don.entity';
+import { PhieuThu } from './entities/phieu-thu.entity';
 
 @Injectable()
 export class BillingService {
@@ -50,12 +50,25 @@ export class BillingService {
   }) {
     if (dto.chiSoMoi < dto.chiSoCu) {
       throw new BadRequestException(
-        "Chỉ số điện mới không được nhỏ hơn chỉ số cũ",
+        'Chỉ số điện mới không được nhỏ hơn chỉ số cũ',
       );
     }
+
+    const ngayGhi = dto.ngayGhi || new Date().toISOString().slice(0, 10);
+    const existing = await this.chiSoDienRepo.findOne({
+      where: { maCanHo: dto.maCanHo, kyThang: dto.kyThang },
+    });
+
+    if (existing) {
+      existing.chiSoCu = dto.chiSoCu;
+      existing.chiSoMoi = dto.chiSoMoi;
+      existing.ngayGhi = ngayGhi;
+      return this.chiSoDienRepo.save(existing);
+    }
+
     const item = this.chiSoDienRepo.create({
       ...dto,
-      ngayGhi: dto.ngayGhi || new Date().toISOString().slice(0, 10),
+      ngayGhi,
     });
     return this.chiSoDienRepo.save(item);
   }
@@ -69,16 +82,28 @@ export class BillingService {
   }) {
     if (dto.chiSoMoi < dto.chiSoCu) {
       throw new BadRequestException(
-        "Chỉ số nước mới không được nhỏ hơn chỉ số cũ",
+        'Chỉ số nước mới không được nhỏ hơn chỉ số cũ',
       );
     }
+
+    const ngayGhi = dto.ngayGhi || new Date().toISOString().slice(0, 10);
+    const existing = await this.chiSoNuocRepo.findOne({
+      where: { maCanHo: dto.maCanHo, kyThang: dto.kyThang },
+    });
+
+    if (existing) {
+      existing.chiSoCu = dto.chiSoCu;
+      existing.chiSoMoi = dto.chiSoMoi;
+      existing.ngayGhi = ngayGhi;
+      return this.chiSoNuocRepo.save(existing);
+    }
+
     const item = this.chiSoNuocRepo.create({
       ...dto,
-      ngayGhi: dto.ngayGhi || new Date().toISOString().slice(0, 10),
+      ngayGhi,
     });
     return this.chiSoNuocRepo.save(item);
   }
-
   async generateInvoice(dto: {
     maCanHo: number;
     kyThang: string;
@@ -88,7 +113,7 @@ export class BillingService {
       where: { maCanHo: dto.maCanHo },
     });
     if (!canHo) {
-      throw new NotFoundException("Không tìm thấy căn hộ");
+      throw new NotFoundException('Không tìm thấy căn hộ');
     }
 
     const hoGiaDinh = await this.hoGiaDinhRepo.findOne({
@@ -101,12 +126,12 @@ export class BillingService {
         f.tenLoaiPhi.toLowerCase().includes(namePart.toLowerCase()),
       );
 
-    const phiQuanLy = findFee("quan ly");
-    const tienDien = findFee("dien");
-    const tienNuoc = findFee("nuoc");
-    const phiGuiXe = findFee("gui xe");
-    const phiVeSinh = findFee("ve sinh");
-    const phiVat = findFee("vat");
+    const phiQuanLy = findFee('quan ly');
+    const tienDien = findFee('dien');
+    const tienNuoc = findFee('nuoc');
+    const phiGuiXe = findFee('gui xe');
+    const phiVeSinh = findFee('ve sinh');
+    const phiVat = findFee('vat');
 
     const elec = await this.chiSoDienRepo.findOne({
       where: { maCanHo: dto.maCanHo, kyThang: dto.kyThang },
@@ -226,7 +251,7 @@ export class BillingService {
         ngayLap: new Date().toISOString().slice(0, 10),
         hanThanhToan: dto.hanThanhToan || null,
         tongTien,
-        trangThai: "Chua thanh toan",
+        trangThai: 'Chua thanh toan',
       }),
     );
 
@@ -246,8 +271,8 @@ export class BillingService {
   }
 
   async findInvoices(user: { vaiTro: string; maCuDan: number | null }) {
-    if (user.vaiTro === "BanQuanLy") {
-      return this.hoaDonRepo.find({ order: { maHoaDon: "DESC" } });
+    if (user.vaiTro === 'BanQuanLy') {
+      return this.hoaDonRepo.find({ order: { maHoaDon: 'DESC' } });
     }
 
     if (user.maCuDan) {
@@ -260,7 +285,7 @@ export class BillingService {
       if (cuDan?.hoGiaDinh?.maCanHo) {
         return this.hoaDonRepo.find({
           where: { maCanHo: cuDan.hoGiaDinh.maCanHo },
-          order: { maHoaDon: "DESC" },
+          order: { maHoaDon: 'DESC' },
         });
       }
     }
@@ -272,10 +297,31 @@ export class BillingService {
     maHoaDon: number,
     dto: { soTienThu?: number; phuongThuc?: string; ghiChu?: string },
     maNguoiThu: number,
+    user?: { vaiTro?: string; maCuDan?: number | null },
   ) {
     const invoice = await this.hoaDonRepo.findOne({ where: { maHoaDon } });
     if (!invoice) {
-      throw new NotFoundException("Không tìm thấy hóa đơn");
+      throw new NotFoundException('Không tìm thấy hóa đơn');
+    }
+
+    if (user?.vaiTro === 'CuDan') {
+      if (!user.maCuDan) {
+        throw new BadRequestException(
+          'Tài khoản chưa liên kết thông tin cư dân',
+        );
+      }
+      const cuDan = await this.cuDanRepo.findOne({
+        where: { maCuDan: user.maCuDan },
+        relations: { hoGiaDinh: true },
+      });
+      if (
+        !cuDan?.hoGiaDinh?.maCanHo ||
+        cuDan.hoGiaDinh.maCanHo !== invoice.maCanHo
+      ) {
+        throw new BadRequestException(
+          'Bạn chỉ có thể thanh toán hóa đơn thuộc căn hộ của mình',
+        );
+      }
     }
 
     const amount = dto.soTienThu ?? Number(invoice.tongTien);
@@ -283,18 +329,57 @@ export class BillingService {
       this.phieuThuRepo.create({
         maHoaDon,
         soTienThu: amount,
-        phuongThuc: dto.phuongThuc || "Chuyen khoan",
-        maNguoiThu,
+        phuongThuc: dto.phuongThuc || 'Chuyen khoan',
+        maNguoiThu: maNguoiThu ?? null,
         ghiChu: dto.ghiChu || `Thu tien hoa don #${maHoaDon}`,
       }),
     );
 
-    invoice.trangThai = "Da thanh toan";
+    invoice.trangThai = 'Da thanh toan';
     await this.hoaDonRepo.save(invoice);
 
     return {
       receipt,
       invoice,
+    };
+  }
+  async getInvoiceDetails(maHoaDon: number) {
+    const invoice = await this.hoaDonRepo.findOne({ where: { maHoaDon } });
+    if (!invoice) {
+      throw new NotFoundException('Không tìm thấy hóa đơn');
+    }
+
+    const details = await this.chiTietRepo.find({
+      where: { maHoaDon },
+      relations: { loaiPhi: true },
+      order: { maChiTiet: 'ASC' },
+    });
+
+    return {
+      invoice,
+      details: details.map((d) => ({
+        maChiTiet: d.maChiTiet,
+        maLoaiPhi: d.maLoaiPhi,
+        tenLoaiPhi: d.loaiPhi?.tenLoaiPhi || `Khoản phí #${d.maLoaiPhi}`,
+        soLuong: Number(d.soLuong),
+        donGia: Number(d.donGia),
+        thanhTien: Number(d.thanhTien),
+      })),
+    };
+  }
+  async deleteInvoice(maHoaDon: number) {
+    const invoice = await this.hoaDonRepo.findOne({ where: { maHoaDon } });
+    if (!invoice) {
+      throw new NotFoundException('Không tìm thấy hóa đơn');
+    }
+
+    await this.phieuThuRepo.delete({ maHoaDon });
+    await this.chiTietRepo.delete({ maHoaDon });
+    await this.hoaDonRepo.delete({ maHoaDon });
+
+    return {
+      deleted: true,
+      maHoaDon,
     };
   }
 }

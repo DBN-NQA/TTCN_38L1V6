@@ -7,7 +7,8 @@ import {
   Post,
   Request,
   UseGuards,
-} from "@nestjs/common";
+  Delete,
+} from '@nestjs/common';
 import {
   IsInt,
   IsNotEmpty,
@@ -15,11 +16,11 @@ import {
   IsOptional,
   IsString,
   Min,
-} from "class-validator";
-import { BillingService } from "./billing.service";
-import { JwtAuthGuard } from "../auth/jwt-auth.guard";
-import { RolesGuard } from "../auth/roles.guard";
-import { Roles } from "../auth/roles.decorator";
+} from 'class-validator';
+import { BillingService } from './billing.service';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
 
 class MeterReadingDto {
   @IsInt()
@@ -69,44 +70,63 @@ class CreateReceiptDto {
   ghiChu?: string;
 }
 
-@Controller("billing")
+@Controller('billing')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class BillingController {
   constructor(private readonly billingService: BillingService) {}
 
-  @Post("electricity")
-  @Roles("BanQuanLy", "KyThuatVien")
+  @Post('electricity')
+  @Roles('BanQuanLy', 'KyThuatVien')
   recordElectricity(@Body() dto: MeterReadingDto) {
     return this.billingService.recordElectricity(dto);
   }
 
-  @Post("water")
-  @Roles("BanQuanLy", "KyThuatVien")
+  @Post('water')
+  @Roles('BanQuanLy', 'KyThuatVien')
   recordWater(@Body() dto: MeterReadingDto) {
     return this.billingService.recordWater(dto);
   }
 
-  @Post("invoices/generate")
-  @Roles("BanQuanLy")
+  @Post('invoices/generate')
+  @Roles('BanQuanLy')
   generateInvoice(@Body() dto: GenerateInvoiceDto) {
     return this.billingService.generateInvoice(dto);
   }
 
-  @Get("invoices")
-  @Roles("BanQuanLy", "CuDan")
+  @Get('invoices')
+  @Roles('BanQuanLy', 'CuDan')
   getInvoices(
     @Request() req: { user: { vaiTro: string; maCuDan: number | null } },
   ) {
     return this.billingService.findInvoices(req.user);
   }
 
-  @Post("invoices/:id/receipts")
-  @Roles("BanQuanLy")
+  @Post('invoices/:id/receipts')
+  @Roles('BanQuanLy', 'CuDan')
   createReceipt(
-    @Param("id", ParseIntPipe) id: number,
+    @Param('id', ParseIntPipe) id: number,
     @Body() dto: CreateReceiptDto,
-    @Request() req: { user: { maTaiKhoan: number } },
+    @Request()
+    req: {
+      user: { maTaiKhoan: number; vaiTro: string; maCuDan: number | null };
+    },
   ) {
-    return this.billingService.createReceipt(id, dto, req.user.maTaiKhoan);
+    return this.billingService.createReceipt(
+      id,
+      dto,
+      req.user.maTaiKhoan,
+      req.user,
+    );
+  }
+  @Get('invoices/:id/details')
+  @Roles('BanQuanLy', 'CuDan')
+  getInvoiceDetails(@Param('id', ParseIntPipe) id: number) {
+    return this.billingService.getInvoiceDetails(id);
+  }
+
+  @Delete('invoices/:id')
+  @Roles('BanQuanLy')
+  deleteInvoice(@Param('id', ParseIntPipe) id: number) {
+    return this.billingService.deleteInvoice(id);
   }
 }

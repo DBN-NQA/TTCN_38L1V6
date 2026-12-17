@@ -1,10 +1,11 @@
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import OverviewPage from "./pages/OverviewPage";
 import ApartmentsPage from "./pages/ApartmentsPage";
 import InvoicesPage from "./pages/InvoicesPage";
+import PhanAnhPage from "./pages/Phan-anh-Page";
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const token = localStorage.getItem("topap_token");
@@ -41,6 +42,14 @@ export default function App() {
           element={
             <ProtectedRoute>
               <InvoicesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/phan-anh"
+          element={
+            <ProtectedRoute>
+              <PhanAnhPage />
             </ProtectedRoute>
           }
         />
