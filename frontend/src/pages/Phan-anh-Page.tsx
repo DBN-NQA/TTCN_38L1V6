@@ -18,11 +18,46 @@ interface IncidentRow {
   trangThai: string;
   phanHoiBQL: string | null;
   ngayTao?: string;
+  images?: number[];
+}
+
+function IncidentPhoto({ id }: { id: number }) {
+  const [src, setSrc] = useState("");
+  useEffect(() => {
+    let url = "";
+    axiosClient
+      .get(`/residents/incidents/photos/${id}`, { responseType: "blob" })
+      .then((res) => {
+        url = URL.createObjectURL(res.data);
+        setSrc(url);
+      })
+      .catch(() => setSrc(""));
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [id]);
+  if (!src) return null;
+  return (
+    <a href={src} target="_blank" rel="noreferrer">
+      <img
+        src={src}
+        alt="Ảnh sự cố"
+        style={{
+          width: 64,
+          height: 64,
+          objectFit: "cover",
+          borderRadius: 6,
+          border: "1px solid #cbd5e1",
+        }}
+      />
+    </a>
+  );
 }
 
 export default function PhanAnhPage() {
   const user = getAuthUser();
   const isBQL = user?.vaiTro === "BanQuanLy";
+  const isTech = user?.vaiTro === "KyThuatVien";
 
   //Form chọn chung cư :
   const buildingFilter = useBuildingFilter();
@@ -34,6 +69,8 @@ export default function PhanAnhPage() {
   const [filterStatus, setFilterStatus] = useState("");
 
   // Form gửi phản ánh (cư dân / BQL đều có thể gửi)
+  const [files, setFiles] = useState<File[]>([]);
+  const [fileKey, setFileKey] = useState(0);
   const [tieuDe, setTieuDe] = useState("");
   const [loaiSuCo, setLoaiSuCo] = useState("Dien / Nuoc");
   const [moTa, setMoTa] = useState("");
@@ -74,11 +111,14 @@ export default function PhanAnhPage() {
     setIsError(false);
     setSubmitting(true);
     try {
-      await axiosClient.post("/residents/incidents", {
-        tieuDe,
-        loaiSuCo,
-        moTa,
-      });
+      const form = new FormData();
+      form.append("tieuDe", tieuDe);
+      form.append("loaiSuCo", loaiSuCo);
+      form.append("moTa", moTa);
+      files.forEach((f) => form.append("images", f));
+      await axiosClient.post("/residents/incidents", form);
+      setFiles([]);
+      setFileKey((k) => k + 1);
       setTieuDe("");
       setMoTa("");
       setMsg("Đã gửi phản ánh sự cố đến Ban Quản Lý.");
@@ -148,7 +188,6 @@ export default function PhanAnhPage() {
   const processingCount = items.filter(
     (x) => x.trangThai === "DangXuLy",
   ).length;
-  const resolvedCount = items.filter((x) => x.trangThai === "DaXuLy").length;
 
   const inputStyle = {
     width: "100%",
@@ -183,7 +222,7 @@ export default function PhanAnhPage() {
             color: "#0f172a",
           }}
         >
-          Phản ánh & xử lý sự cố
+          {isBQL || isTech ? "Danh sách phản ánh" : "Phản ánh của tôi"}{" "}
         </h2>
       </div>
 
@@ -203,7 +242,6 @@ export default function PhanAnhPage() {
             value: String(processingCount),
             color: "#b45309",
           },
-          { label: "Đã xử lý", value: String(resolvedCount), color: "#0f766e" },
         ].map((c) => (
           <div
             key={c.label}
@@ -306,6 +344,25 @@ export default function PhanAnhPage() {
           required
           style={{ ...inputStyle, marginBottom: 12, resize: "vertical" }}
         />
+        <input
+          key={fileKey}
+          type="file"
+          accept="image/*"
+          multiple
+          style={{ ...inputStyle, marginBottom: 12 }}
+          onChange={(e) => {
+            const list = Array.from(e.target.files ?? []);
+            if (list.length > 3 || list.some((f) => f.size > 5 * 1024 * 1024)) {
+              setIsError(true);
+              setMsg("Tối đa 3 ảnh, mỗi ảnh không quá 5MB");
+              setFiles([]);
+              e.target.value = "";
+              return;
+            }
+            setMsg("");
+            setFiles(list);
+          }}
+        />
 
         <div style={{ display: "flex", justifyContent: "flex-end" }}>
           <button
@@ -370,7 +427,6 @@ export default function PhanAnhPage() {
             <option value="">Tất cả trạng thái</option>
             <option value="ChoXuLy">Chờ xử lý</option>
             <option value="DangXuLy">Đang xử lý</option>
-            <option value="DaXuLy">Đã xử lý</option>
           </select>
         </div>
 
@@ -404,7 +460,7 @@ export default function PhanAnhPage() {
                 <th style={{ textAlign: "center", padding: "12px 16px" }}>
                   Trạng thái
                 </th>
-                {isBQL && (
+                {isTech && (
                   <th style={{ textAlign: "center", padding: "12px 16px" }}>
                     Xử lý
                   </th>
@@ -428,7 +484,7 @@ export default function PhanAnhPage() {
               ) : filtered.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={isBQL ? 6 : 5}
+                    colSpan={isTech ? 6 : 5}
                     style={{
                       padding: 24,
                       textAlign: "center",
@@ -461,7 +517,7 @@ export default function PhanAnhPage() {
                       <td style={{ padding: "12px 16px", fontWeight: 600 }}>
                         {row.maCanHo
                           ? (aptMap.get(row.maCanHo)?.soCanHo ??
-                            "Căn hộ #${row.maCanHo}")
+                            `Căn hộ #${row.maCanHo}`)
                           : "—"}
                       </td>
                       <td style={{ padding: "12px 16px" }}>
@@ -480,6 +536,15 @@ export default function PhanAnhPage() {
                         >
                           {row.moTa}
                         </div>
+                        {row.images && row.images.length > 0 && (
+                          <div
+                            style={{ display: "flex", gap: 6, marginTop: 6 }}
+                          >
+                            {row.images.map((id) => (
+                              <IncidentPhoto key={id} id={id} />
+                            ))}
+                          </div>
+                        )}
                       </td>
                       <td style={{ padding: "12px 16px", color: "#334155" }}>
                         {row.phanHoiBQL || "—"}
@@ -498,7 +563,7 @@ export default function PhanAnhPage() {
                           {formatStatus(row.trangThai)}
                         </span>
                       </td>
-                      {isBQL && (
+                      {isTech && (
                         <td
                           style={{ padding: "12px 16px", textAlign: "center" }}
                         >
@@ -532,7 +597,7 @@ export default function PhanAnhPage() {
       {/* Chỗ xử lý PHẢN ÁNH và PHẢN HỒI */}
       {selected &&
         items.some((item) => item.maPhanAnh === selected.maPhanAnh) &&
-        isBQL && (
+        isTech && (
           <div
             style={{
               position: "fixed",

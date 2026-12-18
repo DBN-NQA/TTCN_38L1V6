@@ -50,7 +50,7 @@ const DEFAULT_ANNOUNCEMENTS: AnnouncementItem[] = [
   },
 ];
 
-export default function OverviewPage() {
+export default function TongQuanPage() {
   const user = getAuthUser();
   const isBQL = user?.vaiTro === "BanQuanLy";
 

@@ -1,11 +1,6 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
-export default function HomePage() {
-  const navigate = useNavigate();
-  const [keyword, setKeyword] = useState("");
-  const [building, setBuilding] = useState("");
-
+export default function TrangChuPage() {
   const services = [
     {
       code: "01 · VẬN HÀNH",
@@ -49,12 +44,6 @@ export default function HomePage() {
     { name: "TOPAP A", img: "/img/elite.jpg" },
     { name: "TOPAP B", img: "/img/dragon.jpg" },
   ];
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    navigate("/login");
-  };
-
   return (
     <div
       style={{ minHeight: "100vh", background: "#ffffff", color: "#0f172a" }}
@@ -108,9 +97,11 @@ export default function HomePage() {
         style={{
           background: "linear-gradient(135deg, #c8f3d8 0%, #dcf7e7 100%)",
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(310px, 1fr))",
+          gridTemplateColumns:
+            "repeat(auto-fit, minmax(min(100%, 310px), 1fr))",
           alignItems: "stretch",
           minHeight: 440,
+          scrollMarginTop: 68,
         }}
       >
         <div
@@ -143,52 +134,6 @@ export default function HomePage() {
               <span style={{ display: "block" }}>Trọn An Tâm</span>
             </h1>
           </div>
-
-          <form
-            onSubmit={handleSearch}
-            style={{
-              background: "#ffffff",
-              padding: 10,
-              borderRadius: 12,
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 10,
-              boxShadow: "0 8px 24px rgba(15, 118, 110, 0.12)",
-            }}
-          >
-            <input
-              type="text"
-              placeholder="Tìm căn hộ hoặc cư dân..."
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              style={{
-                flex: "1 1 170px",
-                border: "1px solid #cbd5e1",
-                borderRadius: 8,
-                padding: "9px 12px",
-                fontSize: 13,
-              }}
-            />
-            <select
-              value={building}
-              onChange={(e) => setBuilding(e.target.value)}
-              style={{
-                flex: "1 1 140px",
-                border: "1px solid #cbd5e1",
-                borderRadius: 8,
-                padding: "9px 12px",
-                fontSize: 13,
-                background: "#ffffff",
-              }}
-            >
-              <option value="">Tất cả tòa nhà</option>
-              <option value="TOPAP ELITE">TOPAP A</option>
-              <option value="TOPAP DRAGON">TOPAP B</option>
-            </select>
-            <button type="submit" className="btn-primary">
-              Tra cứu
-            </button>
-          </form>
         </div>
 
         <img
@@ -205,7 +150,10 @@ export default function HomePage() {
         />
       </section>
 
-      <section id="services" style={{ padding: "64px 6%" }}>
+      <section
+        id="services"
+        style={{ padding: "64px 6%", scrollMarginTop: 68 }}
+      >
         <div
           style={{
             display: "flex",
@@ -237,7 +185,8 @@ export default function HomePage() {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+            gridTemplateColumns:
+              "repeat(auto-fit, minmax(min(100%, 260px),1fr))",
             gap: 24,
           }}
         >
@@ -344,7 +293,11 @@ export default function HomePage() {
 
       <section
         id="buildings"
-        style={{ padding: "44px 6% 56px", background: "#f4fbf8" }}
+        style={{
+          padding: "44px 6% 56px",
+          background: "#f4fbf8",
+          scrollMarginTop: 68,
+        }}
       >
         <h2
           style={{
@@ -360,7 +313,8 @@ export default function HomePage() {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+            gridTemplateColumns:
+              "repeat(auto-fit, minmax(min(100%,260px), 1fr))",
             gap: 24,
           }}
         >
@@ -414,10 +368,14 @@ export default function HomePage() {
           flexWrap: "wrap",
           gap: 12,
           fontSize: 13,
+          scrollMarginTop: 68,
         }}
       >
         <div>TOPAP.HOME — Hệ thống quản lý chung cư</div>
-        <div>Liên hệ Ban Quản Lý: topap.home@gmail.com</div>
+        <div>
+          Liên hệ Ban Quản Lý:{" "}
+          <a href="mailto:topap.home@gmail.com">topap.home@gmail.com</a>
+        </div>
       </footer>
     </div>
   );

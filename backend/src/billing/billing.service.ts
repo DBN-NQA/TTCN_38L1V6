@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, LessThanOrEqual, MoreThanOrEqual, Repository } from 'typeorm';
 import { CanHo } from '../residents/entities/can-ho.entity';
 import { HoGiaDinh } from '../residents/entities/ho-gia-dinh.entity';
 import { CuDan } from '../residents/entities/cu-dan.entity';
@@ -15,6 +15,7 @@ import { LoaiPhi } from './entities/loai-phi.entity';
 import { HoaDon } from './entities/hoa-don.entity';
 import { ChiTietHoaDon } from './entities/chi-tiet-hoa-don.entity';
 import { PhieuThu } from './entities/phieu-thu.entity';
+import { DangKyTienIch } from './entities/dang-ky-tien-ich.entity';
 
 @Injectable()
 export class BillingService {
@@ -39,6 +40,8 @@ export class BillingService {
     private readonly chiTietRepo: Repository<ChiTietHoaDon>,
     @InjectRepository(PhieuThu)
     private readonly phieuThuRepo: Repository<PhieuThu>,
+    @InjectRepository(DangKyTienIch)
+    private readonly dangKyRepo: Repository<DangKyTienIch>,
   ) {}
 
   async recordElectricity(dto: {
@@ -228,6 +231,35 @@ export class BillingService {
         donGia: dg,
         thanhTien: tt,
       });
+    }
+    if (hoGiaDinh) {
+      const ky = dto.kyThang;
+      const dangKys = await this.dangKyRepo.find({
+        where: [
+          {
+            maHoGiaDinh: hoGiaDinh.maHoGiaDinh,
+            kyBatDau: LessThanOrEqual(ky),
+            kyKetThuc: IsNull(),
+          },
+          {
+            maHoGiaDinh: hoGiaDinh.maHoGiaDinh,
+            kyBatDau: LessThanOrEqual(ky),
+            kyKetThuc: MoreThanOrEqual(ky),
+          },
+        ],
+      });
+      for (const dk of dangKys) {
+        const lp = dk.tienIch?.loaiPhi;
+        if (!lp) continue;
+        const dg = Number(lp.donGia);
+        tamTinh += dg;
+        detailsToCreate.push({
+          maLoaiPhi: lp.maLoaiPhi,
+          soLuong: 1,
+          donGia: dg,
+          thanhTien: dg,
+        });
+      }
     }
 
     let tongTien = tamTinh;

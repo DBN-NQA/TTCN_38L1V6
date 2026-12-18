@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
-export default function LoginPage() {
+export default function DangNhapPage() {
   const navigate = useNavigate();
   const [lang, setLang] = useState<"VN" | "EN">("VN");
   const [username, setUsername] = useState("");

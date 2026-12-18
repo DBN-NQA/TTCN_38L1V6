@@ -75,6 +75,7 @@ class CreateReceiptDto {
 export class BillingController {
   constructor(private readonly billingService: BillingService) {}
 
+  // LẬP hóa đơn:
   @Post('electricity')
   @Roles('BanQuanLy', 'KyThuatVien')
   recordElectricity(@Body() dto: MeterReadingDto) {

@@ -36,7 +36,7 @@ interface InvoiceFeeDetail {
   thanhTien: number;
 }
 
-export default function InvoicesPage() {
+export default function HoaDonPage() {
   const buildingFilter = useBuildingFilter();
   const { buildingId, buildingName } = buildingFilter;
 
@@ -802,6 +802,8 @@ export default function InvoicesPage() {
                   padding: 22,
                   width: "100%",
                   maxWidth: 460,
+                  maxHeight: "calc(100vh - 32px)",
+                  overflowY: "auto",
                   boxShadow: "0 20px 50px rgba(15, 23, 42, 0.25)",
                 }}
               >

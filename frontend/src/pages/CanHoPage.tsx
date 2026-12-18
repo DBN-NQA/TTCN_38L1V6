@@ -20,7 +20,7 @@ interface ResidentRow {
   };
 }
 
-export default function ApartmentsPage() {
+export default function CanHoPage() {
   const [apartments, setApartments] = useState<ApartmentRow[]>([]);
   const [residents, setResidents] = useState<ResidentRow[]>([]);
   const [loading, setLoading] = useState(true);

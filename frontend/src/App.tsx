@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import HomePage from "./pages/HomePage";
-import LoginPage from "./pages/LoginPage";
-import OverviewPage from "./pages/OverviewPage";
-import ApartmentsPage from "./pages/ApartmentsPage";
-import InvoicesPage from "./pages/InvoicesPage";
+import CanHoPage from "./pages/CanHoPage";
 import PhanAnhPage from "./pages/Phan-anh-Page";
+import TienIchPage from "./pages/TienIchPage";
+import TrangChuPage from "./pages/TrangChuPage";
+import DangNhapPage from "./pages/DangNhapPage";
+import HoaDonPage from "./pages/HoaDonPage";
+import TongQuanPage from "./pages/TongQuanPage";
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const token = localStorage.getItem("topap_token");
@@ -19,13 +20,13 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/login" element={<LoginPage />} />
+        <Route path="/" element={<TrangChuPage />} />
+        <Route path="/login" element={<DangNhapPage />} />
         <Route
           path="/tong-quan"
           element={
             <ProtectedRoute>
-              <OverviewPage />
+              <TongQuanPage />
             </ProtectedRoute>
           }
         />
@@ -33,7 +34,7 @@ export default function App() {
           path="/quan-ly-can-ho"
           element={
             <ProtectedRoute>
-              <ApartmentsPage />
+              <CanHoPage />
             </ProtectedRoute>
           }
         />
@@ -41,7 +42,7 @@ export default function App() {
           path="/hoa-don"
           element={
             <ProtectedRoute>
-              <InvoicesPage />
+              <HoaDonPage />
             </ProtectedRoute>
           }
         />
@@ -50,6 +51,14 @@ export default function App() {
           element={
             <ProtectedRoute>
               <PhanAnhPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/tien-ich"
+          element={
+            <ProtectedRoute>
+              <TienIchPage />
             </ProtectedRoute>
           }
         />

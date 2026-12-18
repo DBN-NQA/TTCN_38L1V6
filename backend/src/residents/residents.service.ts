@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Not, Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { CanHo } from './entities/can-ho.entity';
 import { HoGiaDinh } from './entities/ho-gia-dinh.entity';
@@ -14,6 +14,7 @@ import { PhanAnh } from './entities/phan-anh.entity';
 import { TaiKhoan } from '../auth/entities/tai-khoan.entity';
 import { VaiTro } from '../auth/entities/vai-tro.entity';
 import { ToaNha } from './entities/toa-nha.entity';
+import sharp from 'sharp';
 
 @Injectable()
 export class ResidentsService {
@@ -51,6 +52,7 @@ export class ResidentsService {
       loaiSuCo?: string;
       moTa: string;
     },
+    files: { buffer: Buffer; mimetype: string }[] = [],
   ) {
     let maCanHo = dto.maCanHo ?? null;
 
@@ -64,6 +66,21 @@ export class ResidentsService {
       }
     }
 
+    // Nén ảnh trước khi lưu phản ánh, để ảnh lỗi thì không tạo phản ánh dở dang
+    const images: Buffer[] = [];
+    for (const f of files) {
+      if (!f.mimetype.startsWith('image/')) {
+        throw new BadRequestException('Chỉ chấp nhận file ảnh');
+      }
+      images.push(
+        await sharp(f.buffer)
+          .rotate()
+          .resize({ width: 1280, withoutEnlargement: true })
+          .jpeg({ quality: 75 })
+          .toBuffer(),
+      );
+    }
+
     const item = this.phanAnhRepo.create({
       maCanHo,
       maCuDan: user.maCuDan ?? null,
@@ -73,23 +90,59 @@ export class ResidentsService {
       trangThai: 'ChoXuLy',
       phanHoiBQL: null,
     });
+    const saved = await this.phanAnhRepo.save(item);
 
-    return this.phanAnhRepo.save(item);
-  }
-
-  async findIncidents(user: { vaiTro?: string; maCuDan?: number | null }) {
-    if (user.vaiTro === 'BanQuanLy') {
-      return this.phanAnhRepo.find({ order: { maPhanAnh: 'DESC' } });
+    for (const img of images) {
+      await this.phanAnhRepo.query(
+        'INSERT INTO hinhanhphananh (MaPhanAnh, Anh) VALUES (?, ?)',
+        [saved.maPhanAnh, img],
+      );
     }
+    return saved;
+  }
+  async findIncidents(user: { vaiTro?: string; maCuDan?: number | null }) {
+    let rows: PhanAnh[] = [];
 
-    if (user.maCuDan) {
-      return this.phanAnhRepo.find({
-        where: { maCuDan: user.maCuDan },
+    if (user.vaiTro === 'BanQuanLy' || user.vaiTro === 'KyThuatVien') {
+      rows = await this.phanAnhRepo.find({
+        where: { trangThai: Not('DaXuLy') },
+        order: { maPhanAnh: 'DESC' },
+      });
+    } else if (user.maCuDan) {
+      rows = await this.phanAnhRepo.find({
+        where: { maCuDan: user.maCuDan, trangThai: Not('DaXuLy') },
         order: { maPhanAnh: 'DESC' },
       });
     }
 
-    return [];
+    if (rows.length === 0) return [];
+
+    const imgs: { id: number; pa: number }[] = await this.phanAnhRepo.query(
+      'SELECT MaAnh AS id, MaPhanAnh AS pa FROM hinhanhphananh WHERE MaPhanAnh IN (?) ORDER BY MaAnh',
+      [rows.map((r) => r.maPhanAnh)],
+    );
+
+    return rows.map((r) => ({
+      ...r,
+      images: imgs.filter((i) => i.pa === r.maPhanAnh).map((i) => i.id),
+    }));
+  }
+
+  async getPhoto(
+    user: { vaiTro?: string; maCuDan?: number | null },
+    maAnh: number,
+  ): Promise<Buffer> {
+    const rows = await this.phanAnhRepo.query(
+      'SELECT a.Anh AS anh, p.MaCuDan AS maCuDan FROM hinhanhphananh a JOIN phananh p ON p.MaPhanAnh = a.MaPhanAnh WHERE a.MaAnh = ?',
+      [maAnh],
+    );
+    const row = rows[0];
+    const isStaff =
+      user.vaiTro === 'BanQuanLy' || user.vaiTro === 'KyThuatVien';
+    if (!row || (!isStaff && row.maCuDan !== user.maCuDan)) {
+      throw new NotFoundException('Không tìm thấy ảnh');
+    }
+    return row.anh;
   }
 
   async updateIncident(

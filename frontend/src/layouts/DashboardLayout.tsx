@@ -42,6 +42,14 @@ export default function DashboardLayout({
     }
   }, [isBQL, location.pathname, navigate]);
 
+  const isTech = user?.vaiTro === "KyThuatVien";
+
+  useEffect(() => {
+    if (isTech && !location.pathname.startsWith("/phan-anh")) {
+      navigate("/phan-anh", { replace: true });
+    }
+  }, [isTech, location.pathname, navigate]);
+
   const handleLogout = () => {
     localStorage.removeItem("topap_token");
     localStorage.removeItem("topap_user");
@@ -55,13 +63,13 @@ export default function DashboardLayout({
 
     if (newPassword.length < 6) {
       setPassError(true);
-      setPassMsg("Mật khẩu mới phải có ít nhất 6 ký tự.");
+      setPassMsg("Mật khẩu mới phải có ít nhất 6 ký tự");
       return;
     }
 
     if (newPassword !== confirmPassword) {
       setPassError(true);
-      setPassMsg("Xác nhận mật khẩu mới không khớp.");
+      setPassMsg("Mật khẩu mới không khớp");
       return;
     }
 
@@ -71,16 +79,13 @@ export default function DashboardLayout({
         matKhauCu: oldPassword,
         matKhauMoi: newPassword,
       });
-      setPassMsg("Đổi mật khẩu thành công.");
+      setPassMsg("Đổi mật khẩu thành công");
       setOldPassword("");
       setNewPassword("");
       setConfirmPassword("");
     } catch (err: any) {
       setPassError(true);
-      setPassMsg(
-        err?.response?.data?.message ||
-          "Không thể đổi mật khẩu. Kiểm tra lại mật khẩu cũ hoặc API backend.",
-      );
+      setPassMsg(err?.response?.data?.message || "Không thể đổi mật khẩu");
     } finally {
       setSavingPass(false);
     }
@@ -91,14 +96,17 @@ export default function DashboardLayout({
         { path: "/tong-quan", label: "Tổng quan" },
         { path: "/quan-ly-can-ho", label: "Quản lý căn hộ" },
         { path: "/hoa-don", label: "Hóa đơn & phí" },
+        { path: "/tien-ich", label: "Quản lý tiện ích" },
         { path: "/phan-anh", label: "Phản ánh sự cố" },
       ]
-    : [
-        { path: "/tong-quan", label: "Tổng quan & Thông báo" },
-        { path: "/hoa-don", label: "Hóa đơn & Thanh toán" },
-        { path: "/phan-anh", label: "Phản ánh sự cố" },
-      ];
-
+    : isTech
+      ? [{ path: "/phan-anh", label: "Xử lý sự cố" }]
+      : [
+          { path: "/tong-quan", label: "Tổng quan & Thông báo" },
+          { path: "/tien-ich", label: "Tiện ích" },
+          { path: "/hoa-don", label: "Hóa đơn & Thanh toán" },
+          { path: "/phan-anh", label: "Phản ánh sự cố" },
+        ];
   return (
     <div style={{ minHeight: "100vh", display: "flex", background: "#f8fafc" }}>
       <aside
@@ -257,7 +265,13 @@ export default function DashboardLayout({
                 {user?.tenDangNhap || "admin_topap"}
               </div>
               <div style={{ fontSize: 11, color: "#64748b" }}>
-                {isBQL ? "Tài khoản quản trị" : "Tài khoản cư dân"}
+                {isBQL
+                  ? "Tài khoản quản trị"
+                  : isTech
+                    ? "Tài khoản kỹ thuật viên"
+                    : user?.vaiTro === "CuDan"
+                      ? "Tài khoản cư dân"
+                      : "Tài khoản"}
               </div>
             </div>
           </div>

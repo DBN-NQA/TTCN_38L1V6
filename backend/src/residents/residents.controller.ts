@@ -7,8 +7,12 @@ import {
   Patch,
   Post,
   Req,
+  Res,
   Request,
+  UploadedFile,
+  UploadedFiles,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import {
   IsInt,
@@ -23,6 +27,7 @@ import { ResidentsService } from './residents.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
+import { FilesInterceptor } from '@nestjs/platform-express';
 
 class CreateResidentDto {
   @IsInt()
@@ -127,7 +132,6 @@ class UpdateIncidentDto {
 export class ResidentsController {
   constructor(private readonly residentsService: ResidentsService) {}
 
-  
   @Get('buildings')
   @Roles('BanQuanLy', 'KyThuatVien', 'CuDan')
   getBuildings() {
@@ -167,20 +171,39 @@ export class ResidentsController {
     return this.residentsService.issueAccount(dto, req.user.maTaiKhoan);
   }
 
+  // Xử lý phần chèn hình ảnh ở PHản ánh
   @Post('incidents')
-  @Roles('BanQuanLy', 'CuDan')
-  createIncident(@Req() req: any, @Body() dto: CreateIncidentDto) {
-    return this.residentsService.createIncident(req.user, dto);
+  @Roles('CuDan')
+  @UseInterceptors(
+    FilesInterceptor('images', 3, { limits: { fileSize: 5 * 1024 * 1024 } }),
+  )
+  createIncident(
+    @Req() req: any,
+    @Body() dto: CreateIncidentDto,
+    @UploadedFiles() files: { buffer: Buffer; mimetype: string }[],
+  ) {
+    return this.residentsService.createIncident(req.user, dto, files ?? []);
   }
-
   @Get('incidents')
-  @Roles('BanQuanLy', 'CuDan')
+  @Roles('BanQuanLy', 'KyThuatVien', 'CuDan')
   findIncidents(@Req() req: any) {
     return this.residentsService.findIncidents(req.user);
   }
 
+  @Get('incidents/photos/:id')
+  @Roles('BanQuanLy', 'KyThuatVien', 'CuDan')
+  async getPhoto(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: any,
+    @Res() res: any,
+  ) {
+    const photo = await this.residentsService.getPhoto(req.user, id);
+    res.set('Content-Type', 'image/jpeg');
+    res.send(photo);
+  }
+
   @Patch('incidents/:id')
-  @Roles('BanQuanLy')
+  @Roles('KyThuatVien')
   updateIncident(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateIncidentDto,
