@@ -69,7 +69,6 @@ export class TienIchService {
     });
     if (open) throw new BadRequestException('Hộ đã đăng ký tiện ích này');
 
-    // Hủy rồi đăng ký lại trong cùng tháng thì mở lại bản ghi cũ, tránh tính 2 lần
     const closedThisMonth = await this.dangKyRepo.findOne({
       where: { maHoGiaDinh, maTienIch, kyKetThuc: ky },
     });
@@ -94,7 +93,7 @@ export class TienIchService {
       where: { maHoGiaDinh: cuDan.maHoGiaDinh, maTienIch, kyKetThuc: IsNull() },
     });
     if (!open) throw new BadRequestException('Hộ chưa đăng ký tiện ích này');
-    open.kyKetThuc = this.currentKy(); // vẫn tính phí tháng này, từ tháng sau thì thôi
+    open.kyKetThuc = this.currentKy(); 
     return this.dangKyRepo.save(open);
   }
 
@@ -152,7 +151,6 @@ export class TienIchService {
     if (dto.moTa !== undefined) ti.moTa = dto.moTa;
     if (dto.trangThai !== undefined) ti.trangThai = dto.trangThai;
     if (dto.phiThang !== undefined && ti.maLoaiPhi) {
-      // Chỉ ảnh hưởng hóa đơn lập sau này; hóa đơn cũ đã lưu đơn giá riêng
       await this.loaiPhiRepo.update(ti.maLoaiPhi, { donGia: dto.phiThang });
     }
     await this.tienIchRepo.save(ti);
