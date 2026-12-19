@@ -231,7 +231,6 @@ export default function DashboardLayout({
           </nav>
         </div>
 
-        {/* Phần chân sidebar: Tài khoản + Đăng xuất + Đổi mật khẩu */}
         <div
           style={{
             padding: "14px",
@@ -321,7 +320,6 @@ export default function DashboardLayout({
         {children}
       </main>
 
-      {/* Modal Đổi mật khẩu */}
       {openChangePass && (
         <div
           style={{
