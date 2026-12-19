@@ -66,7 +66,6 @@ export class ResidentsService {
       }
     }
 
-    // Nén ảnh trước khi lưu phản ánh, để ảnh lỗi thì không tạo phản ánh dở dang
     const images: Buffer[] = [];
     for (const f of files) {
       if (!f.mimetype.startsWith('image/')) {
