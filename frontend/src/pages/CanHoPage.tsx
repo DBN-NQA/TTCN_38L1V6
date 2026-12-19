@@ -42,7 +42,6 @@ export default function CanHoPage() {
     "apartment",
   );
 
-  // State cho form Thêm căn hộ
 
   const [soCanHo, setSoCanHo] = useState("");
   const [maToaNha, setMaToaNha] = useState("");
@@ -218,7 +217,6 @@ export default function CanHoPage() {
 
   return (
     <DashboardLayout buildingFilter={buildingFilter}>
-      {/* Header trang */}
       <div
         style={{
           display: "flex",
@@ -331,7 +329,6 @@ export default function CanHoPage() {
         ))}
       </div>
 
-      {/* Khung bộ lọc + bảng dữ liệu */}
       <div
         style={{
           background: "#ffffff",
@@ -550,7 +547,7 @@ export default function CanHoPage() {
                       padding: 20,
                     }}
                   >
-                    Đang tải danh sách căn hộ...
+                    Đang tải danh sách căn hộ
                   </td>
                 </tr>
               ) : paged.length === 0 ? (
@@ -688,7 +685,6 @@ export default function CanHoPage() {
         </div>
       </div>
 
-      {/* Modal Thêm căn hộ / Cấp tài khoản cư dân */}
       {openModal && (
         <div
           style={{
@@ -726,7 +722,6 @@ export default function CanHoPage() {
                 : "Cấp tài khoản cho cư dân"}
             </h3>
 
-            {/* Thanh chuyển tab */}
             <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
               <button
                 type="submit"
